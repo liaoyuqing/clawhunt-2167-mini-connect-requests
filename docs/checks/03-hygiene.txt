@@ -1,0 +1,4 @@
+scanned_files=41
+patterns=github_token,cph_token,private_key,aws_key,loopback,ipv4,todo,placeholder
+hits=0
+

@@ -1,0 +1,17 @@
+$ python -m alembic upgrade head
+
+INFO  [alembic.runtime.migration] Context impl SQLiteImpl.
+INFO  [alembic.runtime.migration] Will assume non-transactional DDL.
+INFO  [alembic.runtime.migration] Running upgrade  -> 0001, initial schema for mini connect requests
+exit_code=0
+tables=alembic_version,connect_requests,mini_users,organizations,outbox_events,resources
+alembic_version=0001
+connect_requests_indexes=ix_connect_requests_org_id,ix_connect_requests_requester_status,ix_connect_requests_resource,sqlite_autoindex_connect_requests_1,uq_connect_requests_active
+ck_connect_requests_status_present=True
+ck_connect_requests_expected_way_present=True
+$ python -m alembic downgrade base
+INFO  [alembic.runtime.migration] Context impl SQLiteImpl.
+INFO  [alembic.runtime.migration] Will assume non-transactional DDL.
+INFO  [alembic.runtime.migration] Running downgrade 0001 -> , initial schema for mini connect requests
+downgrade_exit_code=0
+tables_after_downgrade=alembic_version
