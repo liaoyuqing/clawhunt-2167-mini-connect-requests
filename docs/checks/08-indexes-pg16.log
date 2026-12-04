@@ -1,0 +1,47 @@
+                        Table "public.connect_requests"
+      Column       |           Type           | Collation | Nullable | Default 
+-------------------+--------------------------+-----------+----------+---------
+ id                | uuid                     |           | not null | 
+ org_id            | uuid                     |           | not null | 
+ site_id           | uuid                     |           | not null | 
+ resource_id       | uuid                     |           | not null | 
+ resource_org_id   | uuid                     |           | not null | 
+ requester_user_id | uuid                     |           | not null | 
+ intent            | text                     |           | not null | 
+ expected_way      | character varying(16)    |           | not null | 
+ status            | character varying(16)    |           | not null | 
+ staff_note_public | text                     |           |          | 
+ lead_id           | character varying(64)    |           |          | 
+ submitted_at      | timestamp with time zone |           | not null | 
+ status_changed_at | timestamp with time zone |           | not null | 
+ withdrawn_at      | timestamp with time zone |           |          | 
+ created_by        | uuid                     |           |          | 
+ created_at        | timestamp with time zone |           | not null | 
+ updated_at        | timestamp with time zone |           | not null | 
+ deleted_at        | timestamp with time zone |           |          | 
+Indexes:
+    "connect_requests_pkey" PRIMARY KEY, btree (id)
+    "ix_connect_requests_org_id" btree (org_id)
+    "ix_connect_requests_requester_status" btree (requester_user_id, status)
+    "ix_connect_requests_resource" btree (resource_id)
+    "uq_connect_requests_active" UNIQUE, btree (requester_user_id, resource_id) WHERE (status::text = ANY (ARRAY['submitted'::character varying, 'following'::character varying]::text[])) AND deleted_at IS NULL
+Check constraints:
+    "ck_connect_requests_expected_way" CHECK (expected_way::text = ANY (ARRAY['online'::character varying, 'offline'::character varying, 'event'::character varying]::text[]))
+    "ck_connect_requests_status" CHECK (status::text = ANY (ARRAY['submitted'::character varying, 'following'::character varying, 'connected'::character varying, 'closed'::character varying, 'withdrawn'::character varying]::text[]))
+Foreign-key constraints:
+    "connect_requests_org_id_fkey" FOREIGN KEY (org_id) REFERENCES organizations(id) ON DELETE RESTRICT
+    "connect_requests_requester_user_id_fkey" FOREIGN KEY (requester_user_id) REFERENCES mini_users(id) ON DELETE RESTRICT
+    "connect_requests_resource_id_fkey" FOREIGN KEY (resource_id) REFERENCES resources(id) ON DELETE RESTRICT
+    "connect_requests_resource_org_id_fkey" FOREIGN KEY (resource_org_id) REFERENCES organizations(id) ON DELETE RESTRICT
+
+
+              indexname               |                                                                                                                             indexdef                                                                                                                             
+--------------------------------------+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ connect_requests_pkey                | CREATE UNIQUE INDEX connect_requests_pkey ON public.connect_requests USING btree (id)
+ ix_connect_requests_org_id           | CREATE INDEX ix_connect_requests_org_id ON public.connect_requests USING btree (org_id)
+ ix_connect_requests_requester_status | CREATE INDEX ix_connect_requests_requester_status ON public.connect_requests USING btree (requester_user_id, status)
+ ix_connect_requests_resource         | CREATE INDEX ix_connect_requests_resource ON public.connect_requests USING btree (resource_id)
+ uq_connect_requests_active           | CREATE UNIQUE INDEX uq_connect_requests_active ON public.connect_requests USING btree (requester_user_id, resource_id) WHERE (((status)::text = ANY ((ARRAY['submitted'::character varying, 'following'::character varying])::text[])) AND (deleted_at IS NULL))
+(5 rows)
+
+exit_code=0

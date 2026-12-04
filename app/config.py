@@ -27,7 +27,7 @@ def _int(env: Mapping[str, str], key: str, default: int) -> int:
 
 @dataclass(frozen=True)
 class Settings:
-    database_url: str = "sqlite+pysqlite:///./var/mini_connect.db"
+    database_url: str = ""
     token_secret: str = "insecure-local-dev-secret"
     token_ttl_seconds: int = 12 * 3600
     daily_submit_limit: int = 10
@@ -45,8 +45,8 @@ def load_settings(env: Mapping[str, str] | None = None) -> Settings:
     env = os.environ if env is None else env
     raw_blocklist = env.get("CONTENT_SAFETY_BLOCKLIST", "")
     blocklist = tuple(item.strip() for item in raw_blocklist.split(",") if item.strip())
-    return Settings(
-        database_url=env.get("DATABASE_URL", Settings.database_url),
+    settings = Settings(
+        database_url=env.get("DATABASE_URL", ""),
         token_secret=env.get("MINI_TOKEN_SECRET", Settings.token_secret),
         token_ttl_seconds=_int(env, "MINI_TOKEN_TTL_SECONDS", Settings.token_ttl_seconds),
         daily_submit_limit=_int(env, "CONNECT_DAILY_LIMIT", Settings.daily_submit_limit),
@@ -58,4 +58,7 @@ def load_settings(env: Mapping[str, str] | None = None) -> Settings:
         content_blocklist=blocklist or DEFAULT_BLOCKLIST,
         outbox_max_attempts=_int(env, "OUTBOX_MAX_ATTEMPTS", Settings.outbox_max_attempts),
     )
+    if not settings.database_url:
+        raise RuntimeError("DATABASE_URL 未配置：请提供 PostgreSQL 连接串（postgresql+psycopg://...）")
+    return settings
 

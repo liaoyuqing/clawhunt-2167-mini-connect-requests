@@ -1,18 +1,18 @@
 # 变异验证：故意破坏实现，确认用例会失败
 
-做法：把仓库复制到临时目录，逐处注入 1 个缺陷后运行对应用例，预期 exit=1。
+环境：PostgreSQL 16.2；把当前仓库复制到临时目录，逐处注入 1 个缺陷后运行对应用例，预期 exit=1。
 
 ```text
-m1_contact_detection_disabled | exit=1 | 1 failed, 1 warning in 0.52s
+m1_contact_detection_disabled | exit=1 | 1 failed, 1 warning in 2.91s
     FAILED tests/test_submit_rules.py::test_intent_with_contact_info_returns_422[\u5e0c\u671b\u4e0e\u8d35\u53f8\u5bf9\u63a5\uff0c\u8bf7\u62e8\u6253 13812345678 \u80
-m2_daily_quota_removed | exit=1 | 1 failed, 1 warning in 0.62s
+m2_daily_quota_removed | exit=1 | 1 failed, 1 warning in 3.64s
     FAILED tests/test_daily_limit.py::test_eleventh_submission_returns_429 - asse...
-m3_lead_stub_not_called | exit=1 | 1 failed, 1 passed, 1 warning in 0.64s
+m3_lead_stub_not_called | exit=1 | 1 failed, 1 passed, 1 warning in 3.34s
     FAILED tests/test_submit_create.py::test_create_persists_request_with_tenant_columns
-m4_outbox_event_type_wrong | exit=1 | 1 failed, 3 passed, 1 warning in 0.70s
+m4_outbox_event_type_wrong | exit=1 | 1 failed, 3 passed, 1 warning in 3.37s
     FAILED tests/test_submit_create.py::test_create_writes_connect_requested_outbox_event
-m5_response_not_redacted | exit=1 | 1 failed, 5 passed, 1 warning in 1.26s
+m5_response_not_redacted | exit=1 | 1 failed, 5 passed, 1 warning in 4.20s
     FAILED tests/test_contract.py::test_stored_contact_text_is_redacted_on_read
-m6_withdraw_any_status | exit=1 | 1 failed, 2 passed, 1 warning in 1.14s
+m6_withdraw_any_status | exit=1 | 1 failed, 2 passed, 1 warning in 3.40s
     FAILED tests/test_withdraw.py::test_withdraw_twice_returns_409 - assert 200 =...
 ```

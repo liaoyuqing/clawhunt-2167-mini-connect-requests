@@ -4,7 +4,7 @@ from __future__ import annotations
 from datetime import datetime, timedelta, timezone
 
 import pytest
-from sqlalchemy import select
+from sqlalchemy import select, text
 from sqlalchemy.exc import IntegrityError
 
 from app.models import ConnectRequest, UtcDateTime
@@ -88,3 +88,43 @@ def test_naive_value_read_back_gets_utc_tzinfo():
     assert value is not None
     assert value.tzinfo == timezone.utc
 
+
+def test_active_unique_index_is_partial_in_postgres_catalog(engine):
+    """PG 目录里必须能看到带谓词的部分唯一索引，而不是整列唯一。"""
+    with engine.connect() as connection:
+        ddl = connection.execute(
+            text(
+                "SELECT indexdef FROM pg_indexes "
+                "WHERE schemaname = current_schema() AND indexname = 'uq_connect_requests_active'"
+            )
+        ).scalar_one()
+    assert ddl.startswith("CREATE UNIQUE INDEX")
+    assert "WHERE" in ddl
+    assert "'submitted'" in ddl and "'following'" in ddl
+    assert "deleted_at IS NULL" in ddl
+
+
+def test_partial_unique_index_allows_non_active_status_on_postgres(session_factory, world):
+    """活跃行存在时，同键的 closed / withdrawn 行必须能插入，证明索引是部分索引。"""
+    with session_factory() as session:
+        session.add(build_row(world))
+        session.commit()
+    for status in ("closed", "withdrawn"):
+        with session_factory() as session:
+            session.add(build_row(world, status=status))
+            session.commit()
+    with session_factory() as session:
+        assert len(list(session.scalars(select(ConnectRequest)))) == 3
+
+
+def test_check_constraints_exist_in_postgres_catalog(engine):
+    with engine.connect() as connection:
+        names = set(
+            connection.execute(
+                text(
+                    "SELECT conname FROM pg_constraint "
+                    "WHERE conrelid = 'connect_requests'::regclass AND contype = 'c'"
+                )
+            ).scalars()
+        )
+    assert {"ck_connect_requests_status", "ck_connect_requests_expected_way"} <= names

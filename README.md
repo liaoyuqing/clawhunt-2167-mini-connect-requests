@@ -3,7 +3,7 @@
 会员小程序「我想对接接口」的后端实现：会员对已发布资源提交对接意向、查看自己的对接列表、撤回进行中的意向。
 提交后写入商机线索（同步调用 + 事务性 outbox 兜底），响应与列表不返回任何一方联系方式。
 
-- 技术栈：Python 3.11、FastAPI、SQLAlchemy 2.0（ORM）、Pydantic v2、Alembic、pytest
+- 技术栈：Python 3.11、FastAPI、SQLAlchemy 2.0（ORM）、Pydantic v2、Alembic、pytest、PostgreSQL 16（psycopg 3）
 - 数据表统一带 `id`(UUID) / `org_id` / `site_id` / `created_at` / `created_by` / `updated_at` / `deleted_at`
 - 所有时间戳按 UTC 存取（自定义 `UtcDateTime` 类型），每日额度按配置时区（默认 UTC+8）计算
 
@@ -13,7 +13,7 @@
 python -m venv .venv && . .venv/Scripts/activate   # Windows PowerShell: .venv\Scripts\Activate.ps1
 pip install -r requirements.txt
 
-export DATABASE_URL="sqlite+pysqlite:///./var/mini_connect.db"
+export DATABASE_URL="postgresql+psycopg://postgres@pg16:5432/mini_connect"   # 换成你的 PG16 主机
 export MINI_TOKEN_SECRET="replace-with-a-long-random-secret"
 alembic upgrade head
 uvicorn app.asgi:app --port 8000
@@ -25,7 +25,7 @@ uvicorn app.asgi:app --port 8000
 
 | 变量 | 默认值 | 说明 |
 | --- | --- | --- |
-| `DATABASE_URL` | `sqlite+pysqlite:///./var/mini_connect.db` | 数据库连接串 |
+| `DATABASE_URL` | 无（必填） | PostgreSQL 16 连接串，`postgresql+psycopg://...` |
 | `MINI_TOKEN_SECRET` | `insecure-local-dev-secret` | 登录态 HMAC 密钥，生产必须替换 |
 | `MINI_TOKEN_TTL_SECONDS` | `43200` | 令牌有效期 |
 | `CONNECT_DAILY_LIMIT` | `10` | 每用户每日提交上限 |
@@ -116,13 +116,16 @@ uvicorn app.asgi:app --port 8000
 ## 测试
 
 ```bash
+export DATABASE_URL="postgresql+psycopg://postgres@pg16:5432/mini_connect"
 python -m pytest -q
 ```
 
-106 条用例，覆盖：三个接口的成功/失败/边界、判定顺序、每日额度跨日、分页与过滤、响应字段白名单与联系方式零泄漏、
-数据库 CHECK 约束与活跃唯一索引、Alembic 迁移/回滚、线索客户端 HTTP 契约与失败分支、内容安全可替换。
+109 条用例，覆盖：三个接口的成功/失败/边界、判定顺序、每日额度跨日、分页与过滤、响应字段白名单与联系方式零泄漏、
+数据库 CHECK 约束与活跃部分唯一索引、Alembic 迁移/回滚、线索客户端 HTTP 契约与失败分支、内容安全可替换。
 
-测试用独立临时 SQLite 库、固定时钟与记录型线索桩，不依赖外网。
+测试连接真实 PostgreSQL 16 实例：`DATABASE_URL` 由环境变量提供，建表由 `alembic upgrade head` 迁移链完成
+（不用 `create_all`），每个用例前 `TRUNCATE` 业务表；迁移用例在实例内另建随机 scratch 库跑 upgrade/downgrade。
+另注入固定时钟与记录型线索桩，不依赖外网。
 
 ## 目录结构
 
@@ -153,5 +156,5 @@ tests/                     pytest 用例与夹具
 - outbox 只负责落库与线索同步结果标记，未实现后台投递器；撤回事件由后续调度器消费。
 - 线索服务与内容安全均为可替换桩，未接真实生产服务；`HttpLeadClient` 只实现单次调用，不负责重试。
 - 登录态签发（小程序登录换 token）依赖外部登录流程，本仓库只实现验签与用户装载。
-- 示例与自测使用 SQLite；生产建议 PostgreSQL，迁移已按两边方言书写 `sqlite_where` / `postgresql_where`。
+- 验证环境为 PostgreSQL 16.2（真实迁移链建表）；其它 PG 小版本未逐一验证，升级前建议在目标版本重跑全量用例。
 
