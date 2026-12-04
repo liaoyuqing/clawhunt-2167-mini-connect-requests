@@ -18,9 +18,9 @@
 | 撤回 | `tests/test_withdraw.py::test_withdraw_returns_200_and_public_payload` | 200、状态 withdrawn、withdrawn_at 落库 |
 | 撤回非法态 | `tests/test_withdraw.py::test_withdraw_finished_status_returns_409` | connected/closed 均 409 |
 | 撤回归属 | `tests/test_withdraw.py::test_withdraw_other_users_request_returns_404` | 非本人 404 且原记录不变 |
-| PG 部分唯一索引目录 | `tests/test_constraints.py::test_active_unique_index_is_partial_in_postgres_catalog` | `pg_indexes.indexdef` 含 WHERE 谓词（08 行 44） |
+| PG 部分唯一索引目录 | `tests/test_constraints.py::test_active_unique_index_is_partial_in_postgres_catalog` | `pg_indexes.indexdef` 含 WHERE 谓词（08 行 27、44） |
 | 同键非活跃行可插 | `tests/test_constraints.py::test_partial_unique_index_allows_non_active_status_on_postgres` | submitted + closed + withdrawn 三行同键共存 |
-| CHECK 目录存在 | `tests/test_constraints.py::test_check_constraints_exist_in_postgres_catalog` | `pg_constraint` 含状态/期望方式两条（08 行 30、31） |
+| CHECK 目录存在 | `tests/test_constraints.py::test_check_constraints_exist_in_postgres_catalog` | `pg_constraint` 含状态/期望方式两条（08 行 29、30） |
 | 迁移链 | `tests/test_migration.py` 四例 | scratch 库实跑 upgrade / 幂等 / downgrade base |
 
 ## AC2 响应不含双方联系方式字段、无手机号模式文本
@@ -46,7 +46,7 @@
 ## 数据库层证据（PostgreSQL 16.2）
 
 - 迁移在真实 PG 上执行：`docs/checks/07-alembic-pg16.log` 行 1 `Context impl PostgresqlImpl.`，行 5 server_version = PostgreSQL 16.2，行 6 alembic_version = 0001。
-- `\d connect_requests` 原始输出 `docs/checks/08-indexes-pg16.log`：行 27 为部分唯一索引（`UNIQUE, btree (requester_user_id, resource_id) WHERE (status::text = ANY (...'submitted'...'following'...)) AND deleted_at IS NULL`），行 30/31 为两条 CHECK。
+- `\d connect_requests` 原始输出 `docs/checks/08-indexes-pg16.log`：行 27 为部分唯一索引（`UNIQUE, btree (requester_user_id, resource_id) WHERE (status::text = ANY (...'submitted'...'following'...)) AND deleted_at IS NULL`），行 29/30 为两条 CHECK。
 - 索引 DDL 原文在 08 行 44：`CREATE UNIQUE INDEX uq_connect_requests_active ... WHERE ...`，可与行 40 的主键索引对照确认谓词属于唯一索引本身。
 
 ## 防假通过（变异验证）
