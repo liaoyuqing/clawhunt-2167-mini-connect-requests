@@ -39,8 +39,8 @@ def test_garbage_token_is_rejected(client, world):
 
 def test_tampered_signature_is_rejected(client, world):
     body, _, signature = world.token.partition(".")
-    replacement = "A" if signature[-1] != "A" else "B"
-    tampered = body + "." + signature[:-1] + replacement
+    replacement = "A" if signature[0] != "A" else "B"
+    tampered = body + "." + replacement + signature[1:]
     response = client.get(
         "/api/mini/me/connect-requests",
         headers={"Authorization": "Bearer " + tampered},

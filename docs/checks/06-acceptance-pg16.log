@@ -6,6 +6,6 @@ C:\Users\Administrator\.venvs\hf-bgm\Lib\site-packages\starlette\testclient.py:4
     _PortalFactoryType = typing.Callable[[], typing.ContextManager[anyio.abc.BlockingPortal]]
 
 -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
-109 passed, 1 warning in 53.59s
+109 passed, 1 warning in 59.71s
 exit_code=0
 summary | passed=109 | failures=0 | engine=PostgreSQL+16.2
